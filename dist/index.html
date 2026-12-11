@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>余烬回响 — Ember Echo</title>
+    <script type="module" crossorigin src="./assets/index-D7aQokJD.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CmADdFio.css">
+  </head>
+  <body>
+    <div id="app">
+      <div id="game-container"></div>
+
+      <!-- 主菜单界面 -->
+      <div id="main-menu" class="overlay visible">
+        <div class="menu-card">
+          <div class="game-badge">EXPANDED EDITION · 终极八章完全版</div>
+          <h1 class="game-title">余烬回响</h1>
+          <p class="game-subtitle">EMBER ECHO</p>
+          <p class="game-tagline">四柄专属武器 · 八大余烬符文 · 十类动态成长魔物 · 八重特色遗迹（冰面/传送门/低重力/相位平台）。</p>
+          <div class="chapter-grid" id="chapter-grid">
+            <button class="chapter-btn" data-chapter="1"><span>一</span>遗忘矿道</button>
+            <button class="chapter-btn" data-chapter="2"><span>二</span>钟楼废墟</button>
+            <button class="chapter-btn" data-chapter="3"><span>三</span>熔炉深渊</button>
+            <button class="chapter-btn" data-chapter="4"><span>四</span>星穹回廊</button>
+            <button class="chapter-btn" data-chapter="5"><span>五</span>余烬王座</button>
+            <button class="chapter-btn" data-chapter="6"><span>六</span>寒霜冰窟</button>
+            <button class="chapter-btn" data-chapter="7"><span>七</span>虚空裂隙</button>
+            <button class="chapter-btn" data-chapter="8"><span>八</span>原初炉心</button>
+          </div>
+          <div class="menu-actions">
+            <button id="btn-start-game" class="btn-primary">新旅途（重置存档 · 第一章）</button>
+            <button id="btn-continue-game" class="btn-secondary hidden">继续上次进度</button>
+            <button id="btn-controls" class="btn-ghost">操作说明</button>
+          </div>
+          <div id="controls-panel" class="controls-panel hidden">
+            <div class="ctrl-row"><kbd>A</kbd> / <kbd>D</kbd> 或 <kbd>←</kbd><kbd>→</kbd><span>左右移动</span></div>
+            <div class="ctrl-row"><kbd>Space</kbd><span>可变高度跳跃 / 蹬墙跳 / 二段跳</span></div>
+            <div class="ctrl-row"><kbd>鼠标左键</kbd> / <kbd>J</kbd><span>武器普攻连段（太刀穿身 / 弓箭远程 / 长枪连刺 / 巨锤砸刺）</span></div>
+            <div class="ctrl-row"><kbd>Q</kbd> / <kbd>W</kbd> / <kbd>E</kbd><span>武器三大专属小技能（独立冷却 CD，不耗能量）</span></div>
+            <div class="ctrl-row"><kbd>R</kbd><span>武器终极大招（大招能量满 100% 释放）</span></div>
+            <div class="ctrl-row"><kbd>S</kbd><span>精准格挡 / 完美弹反（耗体力 24 + CD，完美弹反 +25% 大招能量）</span></div>
+            <div class="ctrl-row"><kbd>F</kbd><span>饮用回复瓶打药回血</span></div>
+            <div class="ctrl-row"><kbd>Shift</kbd> / <kbd>鼠标右键</kbd><span>无敌冲刺（耗体力 26，冲刺中按左键/J 突刺斩）</span></div>
+            <div class="ctrl-row"><kbd>1</kbd>-<kbd>4</kbd> / <kbd>Tab</kbd><span>实时切武（连招中切武取消后摇并派生「切武连斩」）</span></div>
+            <div class="ctrl-row"><kbd>G</kbd> / <kbd>Esc</kbd><span>开宝箱/篝火/对话交互 / 打开营地强化（属性·武器·符文）</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 战斗 HUD -->
+      <div id="hud" class="hidden">
+        <div class="hud-top-left">
+          <div class="bar-group" id="hud-hp-group">
+            <div class="bar-label"><span>HP</span><span id="hud-hp-text">100 / 100</span></div>
+            <div class="bar-track hp-track">
+              <div id="hud-hp-trail" class="bar-fill hp-trail"></div>
+              <div id="hud-hp-fill" class="bar-fill hp-fill"></div>
+            </div>
+          </div>
+          <div class="bar-group">
+            <div class="bar-label"><span>体力（冲刺 Shift / 弹反 S）</span><span id="hud-stamina-text">100 / 100</span></div>
+            <div class="bar-track stamina-track"><div id="hud-stamina-fill" class="bar-fill stamina-fill"></div></div>
+          </div>
+          <div class="bar-group">
+            <div class="bar-label"><span>终极大招能量 [R]</span><span id="hud-ult-text">25%</span></div>
+            <div class="bar-track od-track"><div id="hud-ult-fill" class="bar-fill od-fill"></div></div>
+          </div>
+          <div class="hud-stats-row">
+            <div class="stat-pill" title="按 F 打药回血">🧪 <span id="hud-flasks">2</span>/<span id="hud-flasks-max">2</span> <small>[F]</small></div>
+            <div class="stat-pill" id="hud-parry-pill" title="按 S 精准弹反（耗体力 + CD）">🛡️ [S] <span id="hud-parry-cd">就绪</span></div>
+            <div class="stat-pill">🔥 <span id="hud-embers">0</span></div>
+            <div class="stat-pill">🔮 <span id="hud-relics">0</span>/3</div>
+          </div>
+          <div id="hud-echo-bar" class="hud-echo-bar"></div>
+        </div>
+
+        <!-- 底部中央：武器与技能冷却栏 -->
+        <div class="hud-bottom-center">
+          <div class="active-weapon-card" id="hud-weapon-active">
+            <div class="aw-header">
+              <span id="hud-weapon-title">⚔️ 绯焰太刀 Lv.1</span>
+              <span class="aw-tier-badge" id="hud-atk-tier">灰烬</span>
+            </div>
+            <div class="skill-cd-grid">
+              <div class="skill-pill" id="hud-skill-q"><kbd>Q</kbd> <span id="hud-skill-q-name">燕返突刺</span> <b id="hud-skill-q-cd">就绪</b></div>
+              <div class="skill-pill" id="hud-skill-w"><kbd>W</kbd> <span id="hud-skill-w-name">绯焰升龙</span> <b id="hud-skill-w-cd">就绪</b></div>
+              <div class="skill-pill" id="hud-skill-e"><kbd>E</kbd> <span id="hud-skill-e-name">影步居合</span> <b id="hud-skill-e-cd">就绪</b></div>
+              <div class="skill-pill ult-pill" id="hud-skill-r"><kbd>R</kbd> <span id="hud-skill-r-name">樱华·次元斩</span> <b id="hud-skill-r-cd">25%</b></div>
+            </div>
+          </div>
+          <div class="weapon-hotbar" id="hud-weapon-bar"></div>
+        </div>
+
+        <!-- 顶部中央：章节与实时探索雷达小地图 -->
+        <div class="hud-top-center">
+          <div class="minimap-header">
+            <span id="hud-chapter-name">第一章：遗忘矿道</span>
+            <span id="hud-progress">探索 0%</span>
+          </div>
+          <div class="minimap-track" id="hud-minimap"></div>
+        </div>
+
+        <div class="hud-top-right">
+          <div id="combo-badge" class="combo-badge hidden">0 HIT</div>
+          <button id="btn-camp-open" class="hud-btn" title="打开营地强化 [Esc]">⚒️ 营地 / 武器 / 符文</button>
+          <button id="btn-mute" class="hud-btn" title="切换音效">🔊</button>
+        </div>
+
+        <!-- Boss 血条 -->
+        <div id="boss-hud" class="boss-hud hidden">
+          <div class="boss-header">
+            <span id="boss-name">锈铁掘墓者</span>
+            <span id="boss-phase-tag" class="boss-phase-tag">第一阶段</span>
+          </div>
+          <div class="boss-bar-track">
+            <div id="boss-hp-fill" class="boss-bar-fill"></div>
+          </div>
+        </div>
+
+        <!-- 非打断 Boss 二阶段字幕横幅 -->
+        <div id="boss-banner" class="boss-banner hidden">
+          <span id="boss-banner-portrait" class="boss-banner-portrait">🔥</span>
+          <div class="boss-banner-body">
+            <strong id="boss-banner-speaker">Boss</strong>
+            <span id="boss-banner-text"></span>
+          </div>
+        </div>
+
+        <!-- 底部交互提示 -->
+        <div id="interact-hint" class="interact-hint hidden">按 <kbd>G</kbd> 交谈</div>
+        <div id="toast-msg" class="toast-msg hidden"></div>
+      </div>
+
+      <!-- 剧情对话框 -->
+      <div id="dialogue-box" class="dialogue-overlay hidden">
+        <div class="dialogue-panel">
+          <div class="dialogue-portrait" id="dialogue-portrait"></div>
+          <div class="dialogue-content">
+            <div class="dialogue-speaker-row">
+              <span id="dialogue-speaker" class="dialogue-speaker">引路人 · 维拉</span>
+              <span class="dialogue-skip-hint">点击或按 <kbd>G</kbd> / <kbd>Space</kbd> 继续</span>
+            </div>
+            <p id="dialogue-text" class="dialogue-text"></p>
+            <div id="dialogue-choices" class="dialogue-choices hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 营地强化 / 暂停菜单 -->
+      <div id="camp-overlay" class="overlay hidden">
+        <div class="camp-card">
+          <div class="camp-header">
+            <div>
+              <h2>余烬营地 · 强化与构筑</h2>
+              <p class="camp-sub">消耗「余烬碎片」升级属性、锻造四柄武器或装配最多 3 枚余烬符文</p>
+            </div>
+            <div class="camp-embers">🔥 <span id="camp-ember-count">0</span></div>
+          </div>
+          <div id="camp-lock-banner" class="camp-lock-banner hidden"></div>
+          <div class="camp-tabs" id="camp-tabs">
+            <button class="camp-tab active" data-tab="stats">⚡ 属性强化</button>
+            <button class="camp-tab" data-tab="weapons">⚔️ 武器库</button>
+            <button class="camp-tab" data-tab="relics">🔮 余烬符文 (<span id="camp-relic-slots">0/3</span>)</button>
+          </div>
+          <div id="upgrade-list" class="upgrade-list"></div>
+          <div class="camp-footer">
+            <button id="btn-camp-resume" class="btn-primary">继续战斗</button>
+            <button id="btn-camp-restart" class="btn-secondary">重新挑战本关</button>
+            <button id="btn-camp-menu" class="btn-ghost">返回主菜单</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 试炼残响三选一界面 -->
+      <div id="echo-overlay" class="overlay hidden">
+        <div class="echo-modal">
+          <div class="game-badge">TRIAL REWARD · 单局残响三选一</div>
+          <h2 class="echo-title">选择一枚余烬残响</h2>
+          <p class="echo-sub">试炼封锁室已净化！挑选 1 枚本章内生效的质变祝福（点击或按 <kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd>）</p>
+          <div id="echo-card-grid" class="echo-card-grid"></div>
+        </div>
+      </div>
+
+      <!-- 死亡 / 通关结算界面 -->
+      <div id="result-overlay" class="overlay hidden">
+        <div class="result-card">
+          <div id="result-badge" class="game-badge">DEFEATED</div>
+          <h2 id="result-title" class="result-title">余烬熄灭</h2>
+          <p id="result-desc" class="result-desc"></p>
+          <div id="result-stats" class="result-stats"></div>
+          <div class="menu-actions">
+            <button id="btn-result-primary" class="btn-primary">再次挑战</button>
+            <button id="btn-result-menu" class="btn-ghost">返回主菜单</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </body>
+</html>
